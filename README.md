@@ -38,7 +38,7 @@ En este documento analizo diferentes modelos de **Variables Aleatorias Discretas
 
 ---
 
-## 🌟 El "Plus de Matrícula": Simulación Monte Carlo
+## 🌟 LA DIFERENCIA: Simulación Monte Carlo
 
 Para demostrar que entiendo la diferencia entre la **Teoría** (lo que dicen las mates) y la **Realidad** (lo que pasa si hacemos el experimento), he añadido una sección final extra.
 
