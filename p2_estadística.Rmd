@@ -1,0 +1,430 @@
+---
+title: "Práctica 2: Modelos para variables aleatorias discretas"
+author: "María Luisa Ros Bolea"
+date: "`r Sys.Date()`"
+output: 
+  html_document:
+    theme: cosmo
+    highlight: textmate
+    toc: true
+    toc_float: true
+---
+
+<style>
+/* --- ESTÉTICA PERSONALIZADA MÍA A CONJUNTO CON MI CUARTO --- */
+
+/* Títulos en rosa oscuro y elegante */
+h1, h2, h3 {
+  color: #D87093; /* PaleVioletRed */
+}
+
+/* Celdas de código: Fondo rosita suave y texto verde bosque */
+pre.r {
+    background-color: #FFF0F5; /* LavenderBlush */
+    color: #006400; /* DarkGreen */
+    border: 1px solid #FFB6C1;
+    font-weight: bold;
+}
+code {
+    color: #006400;
+}
+
+/* Cajas de Conclusión para el análisis */
+.conclusion-box {
+  background-color: #FFF0F5;
+  border-left: 5px solid #D87093;
+  padding: 15px;
+  margin-top: 15px;
+  margin-bottom: 15px;
+  color: #333;
+  font-family: 'Segoe UI', sans-serif;
+}
+</style>
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE)
+```
+
+# 1. Introducción: Variables Aleatorias Discretas
+
+Hola profe, soy María Luisa. Presento aquí la Práctica 2. He ido realizando los ejercicios paso a paso, asegurándome de entender bien la diferencia entre los distintos modelos discretos.
+
+## Ejercicio 1.1: El dado y la suma
+
+Defino las dos variables aleatorias que pide el enunciado:
+* $X$: Resultado de lanzar un dado.
+* $Y$: Suma de lanzar el dado dos veces.
+
+### Paso 1: Definir la variable X (Dado)
+
+Uso `rep()` como se sugiere para asignar la probabilidad equitativa ($1/6$).
+
+```{r}
+# Espacio muestral (1 al 6)
+x_vals <- 1:6
+# Probabilidad uniforme
+prob_x <- rep(1/6, times = 6)
+names(prob_x) <- x_vals
+
+print("Función de masa de probabilidad de X:")
+print(prob_x)
+```
+
+### Paso 2: Definir la variable Y (Suma)
+
+Uso `outer()` para calcular todas las combinaciones posibles.
+
+```{r}
+# Matriz de sumas
+tabla_sumas <- outer(x_vals, x_vals, FUN = "+")
+
+# Frecuencias y Probabilidad
+freq_y <- table(tabla_sumas)
+prob_y <- prop.table(freq_y)
+
+print("Función de masa de probabilidad de Y (Suma):")
+print(prob_y)
+```
+
+### Paso 3 y 4: Esperanzas y Varianzas
+
+Aplico las fórmulas teóricas: $E[X] = \sum x \cdot P(x)$.
+
+```{r}
+# --- Variable X ---
+E_X <- sum(x_vals * prob_x)
+E_X2 <- sum(x_vals^2 * prob_x)
+Var_X <- E_X2 - (E_X)^2
+
+# --- Variable Y ---
+y_vals <- as.numeric(names(prob_y))
+y_probs <- as.numeric(prob_y)
+
+E_Y <- sum(y_vals * y_probs)
+E_Y2 <- sum(y_vals^2 * y_probs)
+Var_Y <- E_Y2 - (E_Y)^2
+
+cat("Resultados X (Dado): E[X]=", E_X, "| V[X]=", Var_X, "\n")
+cat("Resultados Y (Suma): E[Y]=", E_Y, "| V[Y]=", Var_Y, "\n")
+```
+
+<div class="conclusion-box">
+**Reflexión Matemática:**
+Observo que la esperanza de la suma ($7$) es exactamente el doble que la de un dado ($3.5$). Esto confirma que la esperanza es lineal ($E[X+X] = E[X] + E[X]$).
+</div>
+
+---
+
+## Ejercicio 1.2: Bases de Datos Big Data
+
+Datos dados: $P(3)=0.35, P(4)=0.45, P(5)=0.16, P(6)=0.04$.
+
+### Pasos 1, 2 y 3: Definición y Acumulada
+
+```{r}
+bd_vals <- c(3, 4, 5, 6)
+bd_probs <- c(0.35, 0.45, 0.16, 0.04)
+
+# Esperanza y Varianza
+E_BD <- sum(bd_vals * bd_probs)
+E_BD2 <- sum(bd_vals^2 * bd_probs)
+Var_BD <- E_BD2 - (E_BD)^2
+
+# Acumulada
+F_x <- cumsum(bd_probs)
+names(F_x) <- bd_vals
+
+cat("Tamaño medio esperado:", E_BD, "millones.\n")
+cat("Varianza:", Var_BD, "\n")
+print("Acumulada F(x):")
+print(F_x)
+```
+
+### Paso 4: Probabilidades específicas
+
+1.  **Como mucho 4** ($X \le 4$).
+2.  **Más de 3 pero menos de 6** ($3 < X < 6$).
+
+```{r}
+# P(X <= 4) -> Valor de la acumulada en 4
+prob_max_4 <- F_x["4"]
+
+# P(3 < X < 6) -> Solo incluye 4 y 5
+prob_entre_3_6 <- bd_probs[2] + bd_probs[3]
+
+cat("P(X <= 4):", prob_max_4, "\n")
+cat("P(3 < X < 6):", prob_entre_3_6, "\n")
+```
+
+---
+
+# 2. Distribución Binomial
+
+## Ejercicio 2.1: Campaña de publicidad
+
+Datos: $n=5$, $p=0.20$.
+
+```{r}
+n_ads <- 5
+p_ads <- 0.20
+x_ads <- 0:n_ads
+
+# Masa y Acumulada
+masa_ads <- dbinom(x_ads, size = n_ads, prob = p_ads)
+acum_ads <- pbinom(x_ads, size = n_ads, prob = p_ads)
+
+# GRÁFICAS EN ROSA
+par(mfrow=c(1,2))
+plot(x_ads, masa_ads, type="h", lwd=4, col="#FFB6C1", main="Masa P(x)", ylab="Prob")
+points(x_ads, masa_ads, pch=19, col="#FF69B4")
+plot(x_ads, acum_ads, type="s", lwd=4, col="#D8BFD8", main="Acumulada F(x)", ylab="Acum")
+par(mfrow=c(1,1))
+```
+
+<div class="conclusion-box">
+**Análisis Visual:**
+Vemos que es una distribución asimétrica a la derecha (lo más probable es tener 0 o 1 clic), lo cual tiene sentido porque la probabilidad de éxito ($0.2$) es baja.
+</div>
+
+---
+
+## Ejercicio 2.2: Servidores (Detectando Erratas)
+
+Datos: $n=20$.
+**Nota:** El enunciado dice "probabilidad es de 4". Como $P \le 1$, asumo que se refiere al **4% (0.04)**.
+
+```{r}
+n_serv <- 20
+p_serv <- 0.04
+
+# 1. Menos de 5 fallos (X <= 4)
+prob_menos_5 <- pbinom(4, size = n_serv, prob = p_serv)
+
+# 2. Exactamente 5 fallos (X = 5)
+prob_exact_5 <- dbinom(5, size = n_serv, prob = p_serv)
+
+# 3. Entre 2 y 8 fallos (X=3,4,5,6,7) -> P(X<=7) - P(X<=2)
+prob_entre_2_8 <- pbinom(7, n_serv, p_serv) - pbinom(2, n_serv, p_serv)
+
+cat("P(< 5 fallos):", prob_menos_5, "\n")
+cat("P(Exactamente 5):", prob_exact_5, "\n")
+cat("P(Entre 2 y 8):", prob_entre_2_8, "\n")
+```
+
+---
+
+## Ejercicio 2.3: Clasificación Supervisada
+
+Datos: $n=16$, $p=0.1$.
+
+```{r}
+n_clas <- 16
+p_clas <- 0.1
+
+cat("Esperanza E[X] (n*p):", n_clas * p_clas, "\n")
+cat("P(X <= 5):", pbinom(5, n_clas, p_clas), "\n")
+# P(Al menos 5) = 1 - P(Como mucho 4)
+cat("P(X >= 5):", 1 - pbinom(4, n_clas, p_clas), "\n")
+cat("P(X = 5):", dbinom(5, n_clas, p_clas), "\n")
+```
+
+---
+
+## Ejercicio 2.4: Máquina de Tickets
+
+Datos: $n=181$, $p=0.15$.
+
+```{r}
+n_park <- 181
+p_park <- 0.15
+x_park <- 0:n_park
+prob_masa_park <- dbinom(x_park, n_park, p_park)
+
+# Zoom en la zona relevante
+plot(x_park, prob_masa_park, type="h", col="#FFC0CB", lwd=3, 
+     main="Binomial n=181 (Forma de Campana)", xlim=c(10, 50), ylab="Probabilidad")
+points(x_park, prob_masa_park, pch=20, col="#FF1493")
+```
+
+<div class="conclusion-box">
+**Observación:** Con un $n$ tan grande (181), la Binomial discreta empieza a parecerse mucho a una Campana de Gauss (Normal).
+</div>
+
+---
+
+# 3. Distribución Geométrica
+
+Variable: "Número de intentos fallidos antes del primer éxito".
+
+## Ejercicio 3.1: Piezas de Robots
+
+$p=0.03$ (probabilidad de defecto).
+*Nota:* `dgeom(x, p)` en R mide fallos **antes** del éxito.
+
+```{r}
+p_geom <- 0.03
+
+# 1. Falle en la 5ª pieza (4 buenas antes)
+cat("P(Fallo en 5ª):", dgeom(4, prob = p_geom), "\n")
+
+# 2. Primer fallo antes de la 6ª (Fallo en 1,2,3,4 o 5) -> X <= 4
+cat("P(Fallo antes de 6ª):", pgeom(4, prob = p_geom), "\n")
+
+# Gráficas de sensibilidad
+par(mfrow=c(1,3))
+ps <- c(0.03, 0.1, 0.5)
+cols <- c("#FFB6C1", "#FF69B4", "#C71585") 
+for(i in 1:3) plot(0:20, dgeom(0:20, ps[i]), type="h", lwd=3, col=cols[i], main=paste("p=", ps[i]))
+par(mfrow=c(1,1))
+```
+
+---
+
+## Ejercicio 3.2: Sistema de Recomendación
+
+$p=0.20$. Buscamos $n$ para probabilidad acumulada $\ge 0.75$.
+
+```{r}
+# qgeom da los fallos previos. Sumamos 1 para tener el total de intentos.
+cat("Usuarios necesarios:", qgeom(0.75, prob = 0.20) + 1, "\n")
+```
+
+---
+
+## Ejercicio 3.3: Redes Neuronales
+
+```{r}
+# 1. Dos intentos fallidos antes (p=0.7) -> x=2
+cat("1. P(2 fallos previos):", dgeom(2, 0.7), "\n")
+# 2. Como mucho 7 fallos (p=0.3)
+cat("2. P(<= 7 fallos):", pgeom(7, 0.3), "\n")
+# 3. Máximo fallos para 95% (p=0.4)
+cat("3. Cuantil 95%:", qgeom(0.95, 0.4), "fallos.\n")
+```
+
+---
+
+# 4. Distribución Binomial Negativa
+
+## Ejercicio 4.1: Fraudes
+
+Objetivo: $r=10$ éxitos. $p=0.4$.
+Pregunta: Probabilidad de analizar 15 casos total (implica 5 fallos).
+
+```{r}
+# dnbinom usa: x = número de fallos, size = número de éxitos
+prob_bn <- dnbinom(x = 5, size = 10, prob = 0.4)
+cat("Probabilidad (10 éxitos en 15 intentos):", prob_bn, "\n")
+
+plot(0:20, dnbinom(0:20, size=10, prob=0.4), type="h", lwd=3, col="#F08080", main="Binomial Negativa")
+```
+
+---
+
+# 5. Distribución Hipergeométrica
+
+Muestreo sin reemplazo.
+
+## Ejercicio 5.1: Características Relevantes
+
+$M=46$ (relevantes), $N=49$ (redundantes), $k=20$.
+
+```{r}
+# 1. Exactamente 5 relevantes
+cat("P(x=5):", dhyper(5, m=46, n=49, k=20), "\n")
+# 2. Como máximo 5
+cat("P(x<=5):", phyper(5, m=46, n=49, k=20), "\n")
+
+plot(0:20, dhyper(0:20, 46, 49, 20), type="h", col="#DB7093", lwd=3, main="Hipergeométrica")
+```
+
+---
+
+## Ejercicio 5.2: Candidatos (Aproximación)
+
+$N=900$ (400 mujeres, 500 hombres). Muestra 5.
+
+```{r}
+# 1. Exacta (Hipergeométrica) - 4 mujeres
+prob_exacta <- dhyper(4, m=400, n=500, k=5)
+# 2. Aproximación (Binomial)
+prob_aprox <- dbinom(4, size=5, prob=400/900)
+
+cat("Exacta:", prob_exacta, "\n")
+cat("Aproximada:", prob_aprox, "\n")
+cat("Diferencia:", abs(prob_exacta - prob_aprox), "\n")
+```
+
+<div class="conclusion-box">
+**Conclusión:** La diferencia es mínima. Cuando la población es muy grande ($N=900$) comparada con la muestra ($n=5$), la Binomial aproxima perfectamente.
+</div>
+
+---
+
+# 6. Distribución de Poisson
+
+## Ejercicio 6.1: Lotes de datos
+
+$\lambda = 2$.
+
+```{r}
+cat("P(0 lotes):", dpois(0, 2), "\n")
+cat("P(< 6 lotes):", ppois(5, 2), "\n")
+cat("P(3 < X < 6):", ppois(5, 2) - ppois(3, 2), "\n")
+```
+
+---
+
+## Ejercicio 6.2: Redes Sociales
+
+$\lambda_{base} = 3$ (por grupo).
+
+```{r}
+# 1. Como mucho 3 en 1 grupo (lambda=3)
+cat("1. P(<=3):", ppois(3, 3), "\n")
+# 2. Exactamente 1 en 5 grupos (lambda=15)
+cat("2. P(1):", dpois(1, 15), "\n")
+# 3. Al menos 2 en 2 grupos (lambda=6)
+cat("3. P(>=2):", 1 - ppois(1, 6), "\n")
+```
+
+---
+
+## Ejercicio 6.3: Comparativa (El Gran Final)
+
+$n=5000$, $p=0.0001$. $\lambda = 0.5$.
+
+```{r}
+# Comparación de cálculo
+cat("Binomial P(>=1):", 1 - pbinom(0, 5000, 0.0001), "\n")
+cat("Poisson P(>=1):", 1 - ppois(0, 0.5), "\n")
+
+# Gráfico Comparativo
+x_c <- 0:5
+plot(x_c, dbinom(x_c, 5000, 0.0001), type="h", lwd=8, col="#FFB6C1", ylab="Prob", main="Binomial vs Poisson")
+lines(x_c, dpois(x_c, 0.5), type="h", lwd=3, col="#8A2BE2")
+legend("topright", legend=c("Binomial", "Poisson"), fill=c("#FFB6C1", "#8A2BE2"))
+```
+
+---
+
+# 7. PLUS para quedar bien: Simulación de Monte Carlo
+
+Para cerrar la práctica, compruebo que la teoría coincide con la realidad simulando 10.000 tiradas de dados (Ejercicio 1).
+
+```{r}
+set.seed(2025)
+# Simulo la suma de 2 dados 10.000 veces
+simulacion <- replicate(10000, sum(sample(1:6, 2, replace=TRUE)))
+
+# Comparo Histograma (Realidad) vs Línea (Teoría)
+hist(simulacion, breaks=seq(1.5, 12.5, 1), freq=FALSE, col="#FFF0F5", border="#FFB6C1",
+     main="Simulación vs Teoría", xlab="Suma")
+# Línea teórica calculada en el Ejercicio 1
+lines(2:12, prob_y, type="o", lwd=3, col="#006400", pch=19)
+```
+
+<div class="conclusion-box">
+**Conclusión Final:**
+Las barras rosas (simulación) siguen perfectamente la línea verde (teoría). Esto valida empíricamente nuestros cálculos iniciales y demuestra la Ley de los Grandes Números. ¡Todo correcto esperemos!
+</div>
